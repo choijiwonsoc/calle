@@ -51,3 +51,30 @@ QUOTE_RESULT_SCHEMA = {
     },
     "additionalProperties": False,
 }
+
+def build_confirmation_call_task(request, vendor, quote, chosen_time_hint: str | None = None) -> str:
+    time_ask=(
+        f"Confirm the appointment for {chosen_time_hint}."
+        if chosen_time_hint else "Confirm next appointment slot")
+    task=(
+        f"Call {vendor.phone_number}. You are calling {vendor.name} back to confirm "
+        f"and book the repair job you got a quote for earlier. "
+        f"The issue: {request.issue_description}. "
+        f"The quoted price was ${quote.quoted_price:.0f} with availability: "
+        f"{quote.availability_window}. {time_ask} "
+        f"Get a clear confirmed date/time and ask what the property contact needs to "
+        f"do to prepare for the visit (access instructions, who should be present)."
+    )
+    return task
+
+CONFIRMATION_RESULT_SCHEMA={
+    "type": "object",
+    "required": ["confirmed", "confirmed_time"],
+    "properties": {
+        "confirmed": {"type": "boolean"},
+        "confirmed_time":{"type": "string"},
+        "prep_notes": {"type": "string", "description": "What the property needs to do to prepare"},
+    },
+    "additional_properties": False
+}
+    
