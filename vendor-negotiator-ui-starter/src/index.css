@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+body {
+  background-image:
+    linear-gradient(rgba(237, 234, 225, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(237, 234, 225, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  min-height: 100vh;
+}
+
+/* Ticket stub: perforated left edge, evokes a paper work-order/call ticket */
+.ticket {
+  position: relative;
+}
+.ticket::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(237, 234, 225, 0.25) 0,
+    rgba(237, 234, 225, 0.25) 4px,
+    transparent 4px,
+    transparent 10px
+  );
+}
