@@ -1,81 +1,156 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { Property, RequestStatusOut, Vendor } from "../types";
+import type { MaintenanceRequest, Property, Vendor } from "../types";
 import { RequestForm } from "../components/RequestForm";
 import { RequestCard } from "../components/RequestCard";
 import { CallBoard } from "../components/CallBoard";
 import { Modal } from "../components/Modal";
 
+type Tab = "pending" | "booked";
+const TABS: {key: Tab; label: string}[]=[
+  {key: "pending", label: "Pending"},
+  {key: "booked", label: "Booked"},
+]
 const POLL_INTERVAL_MS = 3000;
-const ACTIVE_STATUSES = new Set(["quoting", "comparing"]);
-
 export default function DashboardPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [requests, setRequests] = useState<RequestStatusOut[]>([]);
+  const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>("pending");
 
   const propertyAddress = (id: number) =>
     properties.find((p) => p.id === id)?.address;
 
-  // --- initial data load ---------------------------------------------
+  // --------------------------------------------------
+  // Initial data load
+  // --------------------------------------------------
   useEffect(() => {
-    // TODO:
-    //   api.listProperties().then(setProperties).catch(() => {});
-    //   api.listVendors().then(setVendors).catch(() => {});
-    //   api.listRequests().then(setRequests).catch(() => {});
+    api
+      .listProperties()
+      .then(setProperties)
+      .catch(console.error);
+
+    api
+      .listVendors()
+      .then(setVendors)
+      .catch(console.error);
+
+    api
+      .listRequests()
+      .then(setRequests)
+      .catch(console.error);
   }, []);
 
-  // --- poll requests that are actively being worked (quoting/comparing) ---
+  // --------------------------------------------------
+  // Poll requests that are currently being processed
+  // --------------------------------------------------
   useEffect(() => {
     const activeIds = requests
-      .filter((r) => ACTIVE_STATUSES.has(r.status))
-      .map((r) => r.id);
-    if (activeIds.length === 0) return;
+      .filter(
+        (request) =>
+          request.status === "quoting" ||
+          request.status === "comparing"
+      )
+      .map((request) => request.id);
 
-    // TODO:
-    //   async function poll() {
-    //     const updates = await Promise.all(
-    //       activeIds.map((id) => api.getRequest(id).catch(() => null))
-    //     );
-    //     setRequests((prev) =>
-    //       prev.map((r) => updates.find((u) => u && u.id === r.id) ?? r)
-    //     );
-    //   }
-    //   const interval = window.setInterval(poll, POLL_INTERVAL_MS);
-    //   return () => window.clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (activeIds.length === 0) {
+      return;
+    }
+
+    async function poll() {
+      const updates = await Promise.all(
+        activeIds.map((id) =>
+          api.getRequest(id).catch(() => null)
+        )
+      );
+
+      setRequests((previous) =>
+        previous.map((request) => {
+          const updated = updates.find(
+            (update) =>
+              update !== null &&
+              update.id === request.id
+          );
+
+          return updated ?? request;
+        })
+      );
+    }
+
+    const interval = window.setInterval(
+      poll,
+      POLL_INTERVAL_MS
+    );
+
+    return () => {
+      window.clearInterval(interval);
+    };
   }, [requests]);
 
+  // --------------------------------------------------
+  // Run a pending request
+  // --------------------------------------------------
   async function handleRun(requestId: number) {
-    // TODO:
-    //   await api.runRequest(requestId);
-    //   const updated = await api.getRequest(requestId);
-    //   setRequests((prev) => prev.map((r) => (r.id === requestId ? updated : r)));
+    await api.runRequest(requestId);
+
+    const updated = await api.getRequest(requestId);
+
+    setRequests((previous) =>
+      previous.map((request) =>
+        request.id === requestId
+          ? updated
+          : request
+      )
+    );
+
+    // Keep user on Pending while CALL-E works
+    setActiveTab("pending");
   }
 
+  // --------------------------------------------------
+  // Request created
+  // --------------------------------------------------
   async function handleCreated() {
-    // TODO: after RequestForm successfully creates + runs a request,
-    // refetch the list (or prepend the new one) and close the modal.
-    //   const updated = await api.listRequests();
-    //   setRequests(updated);
+    const updated = await api.listRequests();
+
+    setRequests(updated);
     setShowModal(false);
   }
 
-  const pending = requests.filter((r) => r.status === "pending");
-  const inProgress = requests.filter((r) => r.status !== "pending");
+  // --------------------------------------------------
+  // Filter requests according to selected tab
+  // --------------------------------------------------
+  const visibleRequests = requests.filter((request) => {
+    if (activeTab === "pending") {
+      // Pending includes requests currently being processed
+      return (
+        request.status === "pending" ||
+        request.status === "quoting" ||
+        request.status === "comparing"
+      );
+    }
+
+    // Booked tab
+    return request.status === "booked";
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
+
+      {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold text-ink">
             Maintenance requests
           </h1>
+
           <p className="mt-1 text-sm text-inkMuted">
-            Every ticket below is a live CALL-E phone call, negotiating in real time.
+            Every ticket below is a live CALL-E phone call,
+            negotiating in real time.
           </p>
         </div>
+
         <button
           onClick={() => setShowModal(true)}
           className="rounded bg-cyan px-4 py-2 font-display text-sm font-semibold text-bg transition hover:opacity-90"
@@ -84,35 +159,97 @@ export default function DashboardPage() {
         </button>
       </div>
 
+      {/* Tabs */}
+      <div className="mb-6 flex border-b border-panelBorder">
+        {TABS.map((tab) => {
+          const count = requests.filter((request) => {
+            if (tab.key === "pending") {
+              return (
+                request.status === "pending" ||
+                request.status === "quoting" ||
+                request.status === "comparing"
+              );
+            }
+
+            return request.status === "booked";
+          }).length;
+
+          const isActive = activeTab === tab.key;
+
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`
+                px-5 py-3
+                text-sm font-semibold
+                border-b-2
+                transition
+                ${
+                  isActive
+                    ? "border-cyan text-cyan"
+                    : "border-transparent text-inkMuted hover:text-ink"
+                }
+              `}
+            >
+              {tab.label}
+
+              <span className="ml-2 rounded-full bg-panel px-2 py-0.5 text-xs">
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Requests */}
       <div className="space-y-4">
-        {requests.length === 0 && (
+
+        {visibleRequests.length === 0 && (
           <div className="rounded-md border border-dashed border-panelBorder p-8 text-center text-sm text-inkMuted">
-            No work orders yet. Create one to watch the calls come in.
+            No {activeTab} requests.
           </div>
         )}
 
-        {pending.map((r) => (
-          <RequestCard
-            key={r.id}
-            data={r}
-            propertyAddress={propertyAddress(r.property_id)}
-            onRun={handleRun}
-          />
-        ))}
+        {visibleRequests.map((request) => {
+          // Pending request
+          if (request.status === "pending") {
+            return (
+              <RequestCard
+                key={request.id}
+                data={request}
+                propertyAddress={propertyAddress(
+                  request.property_id
+                )}
+                onRun={handleRun}
+              />
+            );
+          }
 
-        {inProgress.map((r) => (
-          <CallBoard
-            key={r.id}
-            data={r}
-            vendors={vendors}
-            propertyAddress={propertyAddress(r.property_id)}
-          />
-        ))}
+          // Quoting / comparing / booked
+          return (
+            <CallBoard
+              key={request.id}
+              data={request}
+              vendors={vendors}
+              propertyAddress={propertyAddress(
+                request.property_id
+              )}
+            />
+          );
+        })}
       </div>
 
+      {/* New work order modal */}
       {showModal && (
-        <Modal title="New work order" onClose={() => setShowModal(false)}>
-          <RequestForm properties={properties} onCreated={handleCreated} />
+        <Modal
+          title="New work order"
+          onClose={() => setShowModal(false)}
+        >
+          <RequestForm
+            properties={properties}
+            onCreated={handleCreated}
+          />
         </Modal>
       )}
     </div>

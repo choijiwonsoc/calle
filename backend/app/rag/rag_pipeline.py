@@ -20,7 +20,8 @@ def get_openai_client():
     global _openai_client
     if _openai_client is None:
         _openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        return _openai_client
+        print(_openai_client)
+    return _openai_client
     
 def get_collection(name: str):
     client = get_chroma_client()
@@ -28,6 +29,7 @@ def get_collection(name: str):
 
 def embed_texts(texts: list[str])->list[list[float]]:
     client = get_openai_client()
+    print(client)
     resp = client.embeddings.create(model=EMBED_MODEL, input=texts)
     return [d.embedding for d in resp.data]
 
@@ -65,3 +67,11 @@ def _flatten(chroma_results)->list[dict]:
     docs = chroma_results.get("documents", [[]])[0]
     metas = chroma_results.get("metadatas", [[]])[0]
     return [{"document":d, "metadata":m} for d, m in zip(docs, metas)]
+
+if __name__ == "__main__":
+    # Quick manual test: python -m app.rag.pipeline
+    from database.db import session_scope
+    from app.rag.ingest import ingest_all
+    with session_scope() as db:
+        ingest_all(db)
+    print(query_property_context("water heater leak"))

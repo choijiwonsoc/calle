@@ -1,6 +1,6 @@
-from calle_client import run_call, CalleCallError
+from app.calle_client import run_call, CalleCallError
 from database.models import Quote
-from brief_builder import QUOTE_RESULT_SCHEMA, build_quote_call_task
+from app.brief_builder import QUOTE_RESULT_SCHEMA, build_quote_call_task
 from database.db import session_scope
 
 def get_quote_from_vendor(request, vendor)->int:

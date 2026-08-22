@@ -9,16 +9,22 @@ export default function PropertiesPage() {
 
   useEffect(() => {
     // TODO: api.listProperties().then(setProperties).catch(() => {});
+    api
+      .listProperties()
+      .then(setProperties)
+      .catch((err) => console.error(err));
   }, []);
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink">Properties</h1>
+          <h1 className="font-display text-2xl font-bold text-ink">
+            Properties
+          </h1>
           <p className="mt-1 text-sm text-inkMuted">
-            Unit details here feed the RAG layer directly — the more specific, the
-            better CALL-E can brief a vendor on the call.
+            Unit details here feed the RAG layer directly — the more specific,
+            the better CALL-E can brief a vendor on the call.
           </p>
         </div>
         <button
@@ -71,7 +77,8 @@ function AddPropertyForm({ onDone }: { onDone: () => void }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = address.trim().length > 0 && unitDetails.trim().length > 0 && !submitting;
+  const canSubmit =
+    address.trim().length > 0 && unitDetails.trim().length > 0 && !submitting;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,15 +86,14 @@ function AddPropertyForm({ onDone }: { onDone: () => void }) {
     setSubmitting(true);
     setError(null);
 
-    // TODO: wire this up.
-    //   try {
-    //     await api.createProperty(address, unitDetails);
-    //     onDone();
-    //   } catch (err) {
-    //     setError(err instanceof Error ? err.message : "Something went wrong.");
-    //   } finally {
-    //     setSubmitting(false);
-    //   }
+    try {
+      await api.createProperty(address, unitDetails);
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setSubmitting(false);
+    }
 
     setSubmitting(false);
   }

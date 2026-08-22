@@ -1,5 +1,5 @@
-from brief_builder import build_confirmation_call_task, CONFIRMATION_RESULT_SCHEMA
-from calle_client import run_call, CalleCallError
+from app.brief_builder import build_confirmation_call_task, CONFIRMATION_RESULT_SCHEMA
+from app.calle_client import run_call, CalleCallError
 from database.db import session_scope
 from database.models import Booking
 

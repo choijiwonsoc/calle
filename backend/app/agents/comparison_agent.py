@@ -3,7 +3,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 
 from database.models import VendorJob
-from rag.rag_pipeline import query_vendor_performance
+from app.rag.rag_pipeline import query_vendor_performance
 
 load_dotenv()
 PRICE_WEIGHT = 0.5
@@ -15,7 +15,7 @@ def _reliability_score(db_session, vendor_id:int)->float:
     if not jobs:
         return 0.5
     on_time_rate = sum(1 for j in jobs if j.on_time)/len(jobs)
-    ratings = [j.quality_ratings for j in jobs if j.quality_ratings is not None]
+    ratings = [j.quality_rating for j in jobs if j.quality_rating is not None]
     avg_rating = (sum(ratings)/len(ratings)/5.0) if ratings else 0.5
     return 0.5* on_time_rate + 0.5*avg_rating
 
@@ -72,7 +72,7 @@ def score_quotes(db_session, quotes: list) -> list[dict]:
                 "availability_score": round(availability_s, 3),
             },
         })
- 
+    print(scored)
     scored.sort(key=lambda x: x["score"], reverse=True)
     return scored
 

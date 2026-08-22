@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { RequestStatusOut } from "../types";
+import type { MaintenanceRequest } from "../types";
 import { StatusLight } from "./StatusLight";
 
 export function RequestCard({
@@ -7,7 +7,7 @@ export function RequestCard({
   propertyAddress,
   onRun,
 }: {
-  data: RequestStatusOut;
+  data: MaintenanceRequest;
   propertyAddress?: string;
   onRun: (requestId: number) => void | Promise<void>;
 }) {
@@ -17,10 +17,15 @@ export function RequestCard({
   async function handleRun() {
     setRunning(true);
     setError(null);
+
     try {
       await onRun(data.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to start."
+      );
     } finally {
       setRunning(false);
     }
@@ -31,16 +36,32 @@ export function RequestCard({
       <div className="min-w-0">
         <div className="flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-wider text-inkMuted">
           Work order #{String(data.id).padStart(4, "0")}
+
           {propertyAddress && (
-            <span className="normal-case text-inkMuted/70">· {propertyAddress}</span>
+            <span className="normal-case text-inkMuted/70">
+              · {propertyAddress}
+            </span>
           )}
         </div>
-        <p className="mt-1 truncate text-sm text-ink">{data.issue_description}</p>
-        {error && <p className="mt-1 text-xs text-red">{error}</p>}
+
+        <p className="mt-1 truncate text-sm text-ink">
+          {data.issue_description}
+        </p>
+
+        {error && (
+          <p className="mt-1 text-xs text-red">
+            {error}
+          </p>
+        )}
       </div>
 
       <div className="ml-4 flex shrink-0 items-center gap-4">
-        <StatusLight status={data.status} animate={false} labelOverride="not started" />
+        <StatusLight
+          status={data.status}
+          animate={false}
+          labelOverride="not started"
+        />
+
         <button
           onClick={handleRun}
           disabled={running}

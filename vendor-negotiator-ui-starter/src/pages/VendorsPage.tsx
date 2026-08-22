@@ -13,7 +13,7 @@ export default function VendorsPage() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
 
   useEffect(() => {
-    // TODO: api.listVendors().then(setVendors).catch(() => {});
+    api.listVendors().then(setVendors).catch((err)=>console.error(err));
   }, []);
 
   const byTrade = vendors.reduce<Record<string, Vendor[]>>((acc, v) => {

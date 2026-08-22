@@ -1,10 +1,10 @@
 from database.models import Vendor, MaintenanceRequest, Quote
-from rag.rag_pipeline import query_vendor_profiles
+from app.rag.rag_pipeline import query_vendor_profiles
 from database.db import session_scope
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from agents.quote_agent import get_quote_from_vendor
-from agents.comparison_agent import score_quotes, explain_winner
-from agents.confirmation_agent import confirm_booking
+from app.agents.quote_agent import get_quote_from_vendor
+from app.agents.comparison_agent import score_quotes, explain_winner
+from app.agents.confirmation_agent import confirm_booking
 
 MAX_CONCURRENT_CALLS = 3
 VENDORS_TO_CALL=3
@@ -28,6 +28,8 @@ def run_workflow(requestId:int)-> dict:
         if request is None:
             raise ValueError(f"No maintenance request with ${requestId}")
         vendors = select_vendors(db, request)
+        for vendor in vendors:
+            print(vendor.name)
         request.status = "quoting"
         vendor_ids = [v.id for v in vendors]
         vendor_objs = {v.id: v for v in vendors}
@@ -61,6 +63,7 @@ def run_workflow(requestId:int)-> dict:
         justification = explain_winner(db, winner,scored, vendor_name_lookup)
         winning_vendor_id = winner["vendor_id"]
         winning_quote_id = winner["quote"].id
+        print(justification)
 
     #part 4: confirmation call & booking w winner
     with session_scope() as db:
@@ -73,6 +76,7 @@ def run_workflow(requestId:int)-> dict:
     with session_scope() as db:
         request = db.get(MaintenanceRequest, requestId)
         request.status = "booked" if booking_id else "failed"
+    print("Booking has been successful: ", booking_id, vendor.name)
     return{
         "status": "booked" if booking_id else "failed",
         "winning_vendor_id": winning_vendor_id,

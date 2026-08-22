@@ -1,4 +1,4 @@
-from rag_pipeline import embed_texts, get_collection
+from app.rag.rag_pipeline import embed_texts, get_collection
 
 def ingest_vendor_jobs(db_session):
     from database.models import VendorJob, Vendor
@@ -14,7 +14,7 @@ def ingest_vendor_jobs(db_session):
             f"Vendor: {vendor.name} ({vendor.trade}). "
             f"Job: {job.summary}. Price: ${job.price:.0f}. "
             f"On time: {'yes' if job.on_time else 'no'}. "
-            f"Quality rating: {job.quality_reating}/5. "
+            f"Quality rating: {job.quality_rating}/5. "
         )
         docs.append(text)
         ids.append(f"job-{job.id}")
@@ -60,11 +60,12 @@ def ingest_properties(db_session):
         docs.append(text)
         ids.append(f"property-{prop.id}")
         metadatas.append({"property_id": prop.id, "address": prop.address})
-    embeddings = embed_texts(text)
+    embeddings = embed_texts(docs)
     collection.upsert(ids = ids, documents=docs, embeddings=embeddings, metadatas=metadatas)
     print(f"Ingested {len(docs)} property docs into 'property_context'.")
 
-def ingest_all():
-    ingest_vendor_jobs()
-    ingest_vendor_profiles()
-    ingest_properties()
+def ingest_all(db):
+    ingest_vendor_jobs(db)
+    ingest_vendor_profiles(db)
+    ingest_properties(db)
+    print("Ingested all")

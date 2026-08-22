@@ -1,4 +1,4 @@
-from rag.rag_pipeline import query_property_context, query_vendor_performance
+from app.rag.rag_pipeline import query_property_context, query_vendor_performance
 
 def build_market_rate_context(request)->str:
     hits = query_vendor_performance(request.issue_description, vendor_id=None, n_results=5)

@@ -1,4 +1,4 @@
-import type { Property, Vendor, RequestStatusOut } from "./types";
+import type { Property, Vendor, MaintenanceRequest } from "./types";
 
 // ---------------------------------------------------------------------------
 // TODO: fill in the fetch calls to your FastAPI backend.
@@ -15,21 +15,42 @@ import type { Property, Vendor, RequestStatusOut } from "./types";
 // vite.config.ts), so fetch("/api/properties") reaches the backend without
 // any CORS setup. Adjust the base path here if you change that proxy.
 // ---------------------------------------------------------------------------
+const API_BASE_URL = "http://localhost:8000";
 
 export const api = {
   listProperties: async (): Promise<Property[]> => {
-    throw new Error("not implemented");
+    const res = await fetch(`${API_BASE_URL}/properties/get`);
+    if(!res.ok){
+      throw new Error("unable to fetch properties");
+    }
+    return res.json();
   },
 
   createProperty: async (
     address: string,
     unit_details: string
   ): Promise<{ id: number; address: string }> => {
-    throw new Error("not implemented");
+    const res = await fetch(`${API_BASE_URL}/properties`, {
+      method: "POST",
+      headers:{
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        address, unit_details
+      }),
+    });
+    if(!res.ok){
+      throw new Error("Failed to create property")
+    }
+    return res.json();
   },
 
   listVendors: async (): Promise<Vendor[]> => {
-    throw new Error("not implemented");
+    const res = await fetch(`${API_BASE_URL}/vendors`);
+    if(!res.ok){
+      throw new Error("unable to fetch vendors");
+    }
+    return res.json();
   },
 
   createRequest: async (payload: {
@@ -38,16 +59,48 @@ export const api = {
     trade_needed: string;
     urgency: string;
   }): Promise<{ id: number; status: string }> => {
-    throw new Error("not implemented");
+    const res = await fetch(`${API_BASE_URL}/maintenance-requests`, {
+      method: "POST",
+      headers:{
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    if(!res.ok){
+      throw new Error("Failed to create maintenance request")
+    }
+    return res.json();
   },
 
   runRequest: async (
     id: number
   ): Promise<{ id: number; status: string; message: string }> => {
-    throw new Error("not implemented");
+    const res = await fetch(`${API_BASE_URL}/maintenance-requests/${id}/run`, {
+      method:"POST",
+      headers:{
+        "Content-Type": "application/json"
+      }
+    });
+    if(!res.ok){
+      throw new Error(`Error in starting workflow for ${id}`);
+    }
+    return res.json();
   },
 
-  getRequest: async (id: number): Promise<RequestStatusOut> => {
-    throw new Error("not implemented");
+  getRequest: async (id: number): Promise<MaintenanceRequest> => {
+    const res = await fetch(`${API_BASE_URL}/maintenance-requests/${id}`);
+    if(!res.ok){
+      throw new Error(`Unable to get request ${id}`);
+    }
+    return res.json();
+  },
+
+  listRequests: async (): Promise<MaintenanceRequest[]> => {
+    const res = await fetch(`${API_BASE_URL}/maintenance-requests/get`);
+    console.log(res);
+    if(!res.ok){
+      throw new Error(`Unable to get requests`);
+    }
+    return res.json();
   },
 };

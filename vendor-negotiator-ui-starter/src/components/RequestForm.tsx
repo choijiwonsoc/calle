@@ -26,13 +26,22 @@ export function RequestForm({
     setSubmitting(true);
     setError(null);
 
-    // TODO: wire this up.
-    //   1. const created = await api.createRequest({ property_id: propertyId as number, issue_description: issue, trade_needed: trade, urgency });
-    //   2. await api.runRequest(created.id);
-    //   3. onCreated(created.id);
-    //   4. clear the form (setIssue(""))
-    // Wrap in try/catch/finally and call setError(...) on failure, matching
-    // the pattern below.
+    try {
+      const created = await api.createRequest({
+        property_id: propertyId as number,
+        issue_description: issue,
+        trade_needed: trade,
+        urgency,
+      });
+      onCreated(created.id);
+      setIssue("");
+    } catch (err) {
+      throw new Error(
+        err instanceof Error ? err.message : "Error creating req",
+      );
+    } finally {
+      setSubmitting(false);
+    }
 
     setSubmitting(false);
   }
@@ -53,7 +62,9 @@ export function RequestForm({
           </span>
           <select
             value={propertyId}
-            onChange={(e) => setPropertyId(e.target.value ? Number(e.target.value) : "")}
+            onChange={(e) =>
+              setPropertyId(e.target.value ? Number(e.target.value) : "")
+            }
             className="mt-1 w-full rounded border border-panelBorder bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-cyan"
           >
             <option value="">Select a property…</option>

@@ -26,10 +26,14 @@ export interface Quote {
 
 export type RequestStatus = "pending" | "quoting" | "comparing" | "booked" | "failed";
 
-export interface RequestStatusOut {
+
+export interface MaintenanceRequest {
   id: number;
-  status: RequestStatus;
+  property_id: number;
   issue_description: string;
+  trade_needed:string;
+  urgency: string;
+  status: RequestStatus;
   quotes: Quote[];
   booking_vendor_id: number | null;
   booking_confirmed_time: string | null;
