@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text
+    Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text, JSON
 )
 from sqlalchemy.orm import declarative_base, relationship
 
@@ -56,6 +56,7 @@ class MaintenanceRequest(Base):
     property = relationship("Property", back_populates="requests")
     quotes = relationship("Quote", back_populates="request")
     booking = relationship("Booking", back_populates="request")
+    workflow_result = Column(JSON, nullable=True)
 
 class Property(Base):
     __tablename__ = "properties"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api } from "../api";
 import type { MaintenanceRequest, Property, Vendor } from "../types";
 import { RequestForm } from "../components/RequestForm";
@@ -6,18 +6,25 @@ import { RequestCard } from "../components/RequestCard";
 import { CallBoard } from "../components/CallBoard";
 import { Modal } from "../components/Modal";
 
-type Tab = "pending" | "booked";
-const TABS: {key: Tab; label: string}[]=[
-  {key: "pending", label: "Pending"},
-  {key: "booked", label: "Booked"},
-]
+type Tab = "pending" | "booked" | "failed";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "pending", label: "Pending" },
+  { key: "booked", label: "Booked" },
+  { key: "failed", label: "Failed" },
+];
 const POLL_INTERVAL_MS = 3000;
+
 export default function DashboardPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("pending");
+
+  const requestsRef = useRef<MaintenanceRequest[]>([]);
+  useEffect(() => {
+    requestsRef.current = requests;
+  }, [requests]);
 
   const propertyAddress = (id: number) =>
     properties.find((p) => p.id === id)?.address;
@@ -26,85 +33,49 @@ export default function DashboardPage() {
   // Initial data load
   // --------------------------------------------------
   useEffect(() => {
-    api
-      .listProperties()
-      .then(setProperties)
-      .catch(console.error);
+    api.listProperties().then(setProperties).catch(console.error);
 
-    api
-      .listVendors()
-      .then(setVendors)
-      .catch(console.error);
+    api.listVendors().then(setVendors).catch(console.error);
 
-    api
-      .listRequests()
-      .then(setRequests)
-      .catch(console.error);
+    api.listRequests().then(setRequests).catch(console.error);
   }, []);
 
   // --------------------------------------------------
   // Poll requests that are currently being processed
   // --------------------------------------------------
   useEffect(() => {
-    const activeIds = requests
-      .filter(
-        (request) =>
-          request.status === "quoting" ||
-          request.status === "comparing"
-      )
-      .map((request) => request.id);
+    const interval = window.setInterval(async () => {
+      const activeIds = requestsRef.current
+        .filter((r) => r.status === "quoting" || r.status === "comparing")
+        .map((r) => r.id);
 
-    if (activeIds.length === 0) {
-      return;
-    }
+      if (activeIds.length === 0) return;
 
-    async function poll() {
       const updates = await Promise.all(
-        activeIds.map((id) =>
-          api.getRequest(id).catch(() => null)
-        )
+        activeIds.map((id) => api.getRequest(id).catch(() => null))
       );
 
       setRequests((previous) =>
-        previous.map((request) => {
-          const updated = updates.find(
-            (update) =>
-              update !== null &&
-              update.id === request.id
-          );
-
-          return updated ?? request;
-        })
+        previous.map(
+          (r) => updates.find((u) => u && u.id === r.id) ?? r
+        )
       );
-    }
+    }, POLL_INTERVAL_MS);
 
-    const interval = window.setInterval(
-      poll,
-      POLL_INTERVAL_MS
-    );
-
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [requests]);
-
+    return () => window.clearInterval(interval);
+  }, []);
   // --------------------------------------------------
   // Run a pending request
   // --------------------------------------------------
-  async function handleRun(requestId: number) {
-    await api.runRequest(requestId);
-
-    const updated = await api.getRequest(requestId);
-
+ async function handleRun(requestId: number) {
+    const result = await api.runRequest(requestId);
     setRequests((previous) =>
       previous.map((request) =>
         request.id === requestId
-          ? updated
+          ? { ...request, status: result.status as MaintenanceRequest["status"] }
           : request
       )
     );
-
-    // Keep user on Pending while CALL-E works
     setActiveTab("pending");
   }
 
@@ -130,6 +101,10 @@ export default function DashboardPage() {
         request.status === "comparing"
       );
     }
+    if (activeTab === "failed") {
+      // Pending includes requests currently being processed
+      return request.status === "failed";
+    }
 
     // Booked tab
     return request.status === "booked";
@@ -137,7 +112,6 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
-
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
@@ -146,8 +120,8 @@ export default function DashboardPage() {
           </h1>
 
           <p className="mt-1 text-sm text-inkMuted">
-            Every ticket below is a live CALL-E phone call,
-            negotiating in real time.
+            Every ticket below is a live CALL-E phone call, negotiating in real
+            time.
           </p>
         </div>
 
@@ -169,6 +143,10 @@ export default function DashboardPage() {
                 request.status === "quoting" ||
                 request.status === "comparing"
               );
+            }
+
+            if (tab.key === "failed") {
+              return request.status === "failed";
             }
 
             return request.status === "booked";
@@ -204,7 +182,6 @@ export default function DashboardPage() {
 
       {/* Requests */}
       <div className="space-y-4">
-
         {visibleRequests.length === 0 && (
           <div className="rounded-md border border-dashed border-panelBorder p-8 text-center text-sm text-inkMuted">
             No {activeTab} requests.
@@ -218,9 +195,7 @@ export default function DashboardPage() {
               <RequestCard
                 key={request.id}
                 data={request}
-                propertyAddress={propertyAddress(
-                  request.property_id
-                )}
+                propertyAddress={propertyAddress(request.property_id)}
                 onRun={handleRun}
               />
             );
@@ -232,9 +207,7 @@ export default function DashboardPage() {
               key={request.id}
               data={request}
               vendors={vendors}
-              propertyAddress={propertyAddress(
-                request.property_id
-              )}
+              propertyAddress={propertyAddress(request.property_id)}
             />
           );
         })}
@@ -242,14 +215,8 @@ export default function DashboardPage() {
 
       {/* New work order modal */}
       {showModal && (
-        <Modal
-          title="New work order"
-          onClose={() => setShowModal(false)}
-        >
-          <RequestForm
-            properties={properties}
-            onCreated={handleCreated}
-          />
+        <Modal title="New work order" onClose={() => setShowModal(false)}>
+          <RequestForm properties={properties} onCreated={handleCreated} />
         </Modal>
       )}
     </div>

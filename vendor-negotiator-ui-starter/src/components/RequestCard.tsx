@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { MaintenanceRequest } from "../types";
 import { StatusLight } from "./StatusLight";
+import { Pipeline } from "./Pipeline";
 
 export function RequestCard({
   data,
@@ -56,11 +57,7 @@ export function RequestCard({
       </div>
 
       <div className="ml-4 flex shrink-0 items-center gap-4">
-        <StatusLight
-          status={data.status}
-          animate={false}
-          labelOverride="not started"
-        />
+        <Pipeline status={data.status} />
 
         <button
           onClick={handleRun}

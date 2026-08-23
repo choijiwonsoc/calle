@@ -84,7 +84,9 @@ export const api = {
     if(!res.ok){
       throw new Error(`Error in starting workflow for ${id}`);
     }
-    return res.json();
+    const data = await res.json();
+    console.log(data);
+    return data;
   },
 
   getRequest: async (id: number): Promise<MaintenanceRequest> => {

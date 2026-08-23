@@ -1,6 +1,7 @@
 import type { MaintenanceRequest, Vendor } from "../types";
 import { StatusLight } from "./StatusLight";
 import { VendorTicket } from "./VendorTicket";
+import { Pipeline } from "./Pipeline";
 
 export function CallBoard({
   data,
@@ -39,7 +40,7 @@ export function CallBoard({
           )}
         </div>
 
-        <StatusLight status={data.status} />
+        <Pipeline status={data.status} />
       </div>
 
       {/* Vendor quotes */}
