@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Property } from "../types";
 import { api } from "../api";
+import { MaintenanceRequest } from "../types";
 
 const TRADES = ["plumbing", "electrical", "hvac", "general"];
 
@@ -9,7 +10,7 @@ export function RequestForm({
   onCreated,
 }: {
   properties: Property[];
-  onCreated: (requestId: number) => void;
+  onCreated: (newRequest: MaintenanceRequest) => void;
 }) {
   const [propertyId, setPropertyId] = useState<number | "">("");
   const [issue, setIssue] = useState("");
@@ -33,7 +34,17 @@ export function RequestForm({
         trade_needed: trade,
         urgency,
       });
-      onCreated(created.id);
+      onCreated({
+        id: created.id,
+        status: "pending",
+        property_id: propertyId as number,
+        issue_description: issue,
+        trade_needed: trade,
+        urgency,
+        quotes: [],
+        booking_vendor_id: null,
+        booking_confirmed_time: null,
+      });
       setIssue("");
     } catch (err) {
       throw new Error(

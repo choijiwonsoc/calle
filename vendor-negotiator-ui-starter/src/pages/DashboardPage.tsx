@@ -54,12 +54,16 @@ export default function DashboardPage() {
       const updates = await Promise.all(
         activeIds.map((id) => api.getRequest(id).catch(() => null))
       );
+      const newlyBooked = updates.some((u) => u && u.status === "booked");
 
       setRequests((previous) =>
         previous.map(
           (r) => updates.find((u) => u && u.id === r.id) ?? r
         )
       );
+      if (newlyBooked) {
+        setActiveTab((current) => (current === "pending" ? "booked" : current));
+      }
     }, POLL_INTERVAL_MS);
 
     return () => window.clearInterval(interval);
@@ -82,10 +86,9 @@ export default function DashboardPage() {
   // --------------------------------------------------
   // Request created
   // --------------------------------------------------
-  async function handleCreated() {
-    const updated = await api.listRequests();
-
-    setRequests(updated);
+  async function handleCreated(newRequest: MaintenanceRequest) {
+   // const updated = await api.listRequests();
+    setRequests((previous) => [newRequest, ...previous]);
     setShowModal(false);
   }
 
